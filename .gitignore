@@ -9,6 +9,11 @@ wheels/
 
 #Meta
 Project Files
+data
+.env
+chroma_db
 
 # Virtual environments
 .venv
+
+CLAUDE.md
