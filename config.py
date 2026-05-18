@@ -18,6 +18,13 @@ class Settings(BaseSettings):
     LANGFUSE_SECRET_KEY: str = ""
     LANGFUSE_HOST: str = ""
 
+    # Explorer
+    API_BASE_URL: str = "http://localhost:8000"
+    EXPLORER_CRON: str = "0 8 * * *"
+    EXPLORER_HYPOTHESIS_COUNT: int = 20
+    EXPLORER_SELECT_TOP_K: int = 5
+    EXPLORER_INSIGHT_THRESHOLD: float = 6.5
+
     @property
     def langfuse_enabled(self) -> bool:
         return bool(self.LANGFUSE_PUBLIC_KEY and self.LANGFUSE_SECRET_KEY and self.LANGFUSE_HOST)
