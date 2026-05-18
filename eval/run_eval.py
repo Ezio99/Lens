@@ -42,7 +42,7 @@ async def main(limit: int | None, run_ragas: bool, run_deepeval: bool, out: Path
         result = await run_single(item["question"], item["expected_answer"], item["key_facts"])
         status = "✓" if result.sql_executed else "✗"
         print(f"         {status}  confidence={result.confidence:.2f}  "
-              f"rows={len(result.query_result)}  error={result.error or '-'}")
+              f"rows={len(result.query_result)}  tokens={result.total_tokens}  error={result.error or '-'}")
         results.append(result)
 
     print()
@@ -67,6 +67,7 @@ async def main(limit: int | None, run_ragas: bool, run_deepeval: bool, out: Path
             "sql_execution_rate": summary.sql_execution_rate,
             "has_results_rate": summary.has_results_rate,
             "mean_confidence": summary.mean_confidence,
+            "total_tokens": summary.total_tokens,
             "faithfulness": summary.faithfulness,
             "answer_relevancy": summary.answer_relevancy,
             "correctness": summary.correctness,
@@ -75,10 +76,14 @@ async def main(limit: int | None, run_ragas: bool, run_deepeval: bool, out: Path
             {
                 "question": r.question,
                 "expected_answer": r.expected_answer,
+                "generated_sql": r.generated_sql,
                 "narrative": r.narrative,
                 "confidence": r.confidence,
                 "sql_executed": r.sql_executed,
                 "row_count": len(r.query_result),
+                "prompt_tokens": r.prompt_tokens,
+                "completion_tokens": r.completion_tokens,
+                "total_tokens": r.total_tokens,
                 "error": r.error,
             }
             for r in results

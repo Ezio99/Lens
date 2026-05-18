@@ -27,6 +27,7 @@ class MetricSummary:
     sql_execution_rate: float       # 0–1
     has_results_rate: float         # 0–1
     mean_confidence: float          # 0–1
+    total_tokens: int               # across all questions
     faithfulness: float | None      # 0–1, None if RAGAS skipped
     answer_relevancy: float | None  # 0–1, None if RAGAS skipped
     correctness: float | None       # 0–1, None if DeepEval skipped
@@ -37,6 +38,7 @@ class MetricSummary:
             f"  SQL execution rate   : {self.sql_execution_rate:.0%}",
             f"  Has results rate     : {self.has_results_rate:.0%}",
             f"  Mean confidence      : {self.mean_confidence:.2f}",
+            f"  Total tokens used    : {self.total_tokens:,}",
         ]
         if self.faithfulness is not None:
             lines.append(f"  Faithfulness (RAGAS) : {self.faithfulness:.2f}")
@@ -54,6 +56,7 @@ def compute_execution_metrics(results: list[EvalResult]) -> dict:
         "sql_execution_rate": sum(1 for r in results if r.sql_executed) / n,
         "has_results_rate": sum(1 for r in results if r.has_results) / n,
         "mean_confidence": sum(r.confidence for r in results) / n,
+        "total_tokens": sum(r.total_tokens for r in results),
     }
 
 
