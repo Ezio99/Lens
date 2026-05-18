@@ -1,9 +1,11 @@
 """POST /query — streams the analyst response as SSE events.
 
 Event sequence:
-    event: sql    {"sql": "SELECT ...", "rows": [...]}   (once, after DB execution)
     event: token  {"token": "..."}                       (one per narrator token)
     event: done   {"confidence": 0.9, "error": null}     (once, on completion)
+
+SQL is intentionally not forwarded to the client — it exposes schema structure.
+It is available in Langfuse traces for debugging.
 """
 
 import json
@@ -36,7 +38,6 @@ async def query(request: QueryRequest) -> StreamingResponse:
             },
         }
 
-        accumulated_sql = ""
         sql_event_sent = False
         narrator_buffer = ""
         confidence_reached = False
@@ -46,15 +47,8 @@ async def query(request: QueryRequest) -> StreamingResponse:
                 kind = event["event"]
                 name = event.get("name", "")
 
-                # Capture SQL when generated
-                if kind == "on_chain_end" and name == "sql_generator":
-                    accumulated_sql = event["data"].get("output", {}).get("generated_sql", "")
-
-                # Emit sql event once executor finishes
+                # Mark sql as sent once executor finishes (sql not forwarded to client)
                 if kind == "on_chain_end" and name == "sql_executor" and not sql_event_sent:
-                    rows = event["data"].get("output", {}).get("query_result", [])
-                    payload = json.dumps({"sql": accumulated_sql, "rows": rows}, default=str)
-                    yield f"event: sql\ndata: {payload}\n\n"
                     sql_event_sent = True
 
                 # Stream narrator tokens — stop before the CONFIDENCE line
@@ -83,8 +77,8 @@ async def query(request: QueryRequest) -> StreamingResponse:
                     yield f"event: done\ndata: {payload}\n\n"
 
         except Exception as exc:
-            logger.error("query stream error: %s", exc)
-            payload = json.dumps({"error": str(exc)})
+            logger.error("query stream error: %s", exc, exc_info=True)
+            payload = json.dumps({"error": "An error occurred. Please try again."})
             yield f"event: done\ndata: {payload}\n\n"
 
     return StreamingResponse(generate(), media_type="text/event-stream")
