@@ -1,0 +1,127 @@
+[
+  {
+    "question": "What are the top 3 product categories by total revenue?",
+    "expected_answer": "The top 3 product categories by revenue are health_beauty, watches_gifts, and bed_bath_table.",
+    "key_facts": ["health_beauty", "watches_gifts", "bed_bath_table"]
+  },
+  {
+    "question": "How many total orders are in the dataset?",
+    "expected_answer": "There are approximately 99,000 orders in the dataset.",
+    "key_facts": ["99"]
+  },
+  {
+    "question": "What is the average order value in BRL?",
+    "expected_answer": "The average order value is approximately 137 BRL.",
+    "key_facts": ["137", "BRL"]
+  },
+  {
+    "question": "Which Brazilian state has the most orders?",
+    "expected_answer": "São Paulo (SP) has the most orders by a significant margin.",
+    "key_facts": ["SP", "São Paulo"]
+  },
+  {
+    "question": "What is the average delivery time in days from purchase to delivery?",
+    "expected_answer": "The average delivery time is approximately 12 days from purchase to delivery.",
+    "key_facts": ["12", "days"]
+  },
+  {
+    "question": "What percentage of orders were delivered late?",
+    "expected_answer": "Approximately 7-8% of orders were delivered after the estimated delivery date.",
+    "key_facts": ["%", "late"]
+  },
+  {
+    "question": "What is the most common payment method used by customers?",
+    "expected_answer": "Credit card is the most common payment method, used in the majority of orders.",
+    "key_facts": ["credit_card", "credit card"]
+  },
+  {
+    "question": "What is the average review score across all orders?",
+    "expected_answer": "The average review score is approximately 4.1 out of 5.",
+    "key_facts": ["4"]
+  },
+  {
+    "question": "How many unique customers are in the dataset?",
+    "expected_answer": "There are approximately 96,000 unique customers in the dataset.",
+    "key_facts": ["96", "customer"]
+  },
+  {
+    "question": "Which product category has the highest average review score?",
+    "expected_answer": "Categories related to books, fashion, or specific niche categories tend to have the highest average review scores.",
+    "key_facts": ["review", "score"]
+  },
+  {
+    "question": "What is the total number of sellers in the dataset?",
+    "expected_answer": "There are approximately 3,000 unique sellers in the dataset.",
+    "key_facts": ["3000", "seller"]
+  },
+  {
+    "question": "What are the top 3 states by total revenue?",
+    "expected_answer": "The top 3 states by revenue are SP (São Paulo), RJ (Rio de Janeiro), and MG (Minas Gerais).",
+    "key_facts": ["SP", "RJ", "MG"]
+  },
+  {
+    "question": "What is the average number of installments used in credit card payments?",
+    "expected_answer": "Credit card payments average approximately 3-4 installments.",
+    "key_facts": ["installment"]
+  },
+  {
+    "question": "Which month had the highest number of orders?",
+    "expected_answer": "November 2017 had the highest number of orders, likely due to Black Friday.",
+    "key_facts": ["November", "2017"]
+  },
+  {
+    "question": "What is the average freight value per order?",
+    "expected_answer": "The average freight value per order is approximately 20 BRL.",
+    "key_facts": ["freight", "20"]
+  },
+  {
+    "question": "What percentage of customers made more than one purchase?",
+    "expected_answer": "Approximately 3% of customers made more than one purchase, indicating low repeat purchase rates.",
+    "key_facts": ["%", "repeat"]
+  },
+  {
+    "question": "Which product category has the highest average freight cost?",
+    "expected_answer": "Heavy or large categories like furniture or office furniture tend to have the highest average freight costs.",
+    "key_facts": ["freight"]
+  },
+  {
+    "question": "What is the average number of photos per product listing?",
+    "expected_answer": "Products have an average of approximately 2-3 photos per listing.",
+    "key_facts": ["photo"]
+  },
+  {
+    "question": "How does the average delivery time differ between São Paulo and northern states?",
+    "expected_answer": "Delivery times to northern states like Roraima or Amapá are significantly longer than São Paulo, often exceeding 20 days.",
+    "key_facts": ["delivery", "days"]
+  },
+  {
+    "question": "What is the order cancellation rate?",
+    "expected_answer": "Approximately 0.6% of orders were cancelled.",
+    "key_facts": ["cancel"]
+  },
+  {
+    "question": "Which sellers have the highest average review scores with at least 50 orders?",
+    "expected_answer": "Several sellers maintain perfect or near-perfect review scores with substantial order volumes.",
+    "key_facts": ["review", "score"]
+  },
+  {
+    "question": "What is the correlation between product weight and freight cost?",
+    "expected_answer": "Heavier products generally have higher freight costs, with a positive correlation between product weight and freight value.",
+    "key_facts": ["weight", "freight"]
+  },
+  {
+    "question": "What is the average time between order purchase and payment approval?",
+    "expected_answer": "Payment approval typically happens within minutes to a few hours of purchase.",
+    "key_facts": ["payment", "approval"]
+  },
+  {
+    "question": "How many orders contain more than one item?",
+    "expected_answer": "Approximately 10-15% of orders contain more than one item.",
+    "key_facts": ["item", "order"]
+  },
+  {
+    "question": "What are the top 5 product categories by number of orders?",
+    "expected_answer": "The top categories by order count include bed_bath_table, health_beauty, sports_leisure, furniture_decor, and computers_accessories.",
+    "key_facts": ["bed_bath_table", "health_beauty", "sports_leisure"]
+  }
+]
