@@ -58,7 +58,8 @@ Write a clear, concise narrative answer (3–5 sentences) that:
 - Flags any caveats or limitations in the data if relevant
 - Does NOT invent facts beyond what the results show
 
-After the narrative, provide a confidence score (0.0–1.0) reflecting how well the data answers the question.
-Respond in this JSON format:
-{{"narrative": "<your answer>", "confidence": <score>}}
+Then on a new line, output only this exact format:
+CONFIDENCE: <score between 0.0 and 1.0>
+
+Do not use JSON. Do not use markdown. Write the narrative as plain prose, then the CONFIDENCE line.
 """

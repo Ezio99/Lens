@@ -34,7 +34,7 @@ def _query_collection(collection_name: str, query: str, top_k: int) -> str:
     return "\n\n".join(node.get_content() for node in nodes)
 
 
-def retrieve_schema(query: str, top_k: int = 5) -> str:
+def retrieve_schema(query: str, top_k: int = 10) -> str:
     """Fetch schema metadata chunks relevant to the query. Used before SQL generation."""
     logger.debug("retrieve_schema: query='%s'", query)
     return _query_collection("schema_metadata", query, top_k)

@@ -110,13 +110,17 @@ async def narrator(state: AnalystState) -> dict:
         rag_context=state.rag_context,
     )
     response = await _narrator_llm.ainvoke(prompt)
+    raw = str(response.content).strip()
 
-    try:
-        raw = str(response.content).strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
-        result = json.loads(raw)
-        return {
-            "narrative": result.get("narrative", ""),
-            "confidence": float(result.get("confidence", 0.0)),
-        }
-    except json.JSONDecodeError:
-        return {"narrative": str(response.content).strip(), "confidence": 0.5}
+    confidence = 0.5
+    if "CONFIDENCE:" in raw:
+        parts = raw.rsplit("CONFIDENCE:", 1)
+        narrative = parts[0].strip()
+        try:
+            confidence = float(parts[1].strip())
+        except ValueError:
+            pass
+    else:
+        narrative = raw
+
+    return {"narrative": narrative, "confidence": confidence}

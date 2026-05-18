@@ -14,6 +14,14 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str
     CHROMA_PERSIST_PATH: str = "./chroma_db"
 
+    LANGFUSE_PUBLIC_KEY: str = ""
+    LANGFUSE_SECRET_KEY: str = ""
+    LANGFUSE_HOST: str = ""
+
+    @property
+    def langfuse_enabled(self) -> bool:
+        return bool(self.LANGFUSE_PUBLIC_KEY and self.LANGFUSE_SECRET_KEY and self.LANGFUSE_HOST)
+
     @computed_field
     @property
     def DATABASE_URL(self) -> str:
