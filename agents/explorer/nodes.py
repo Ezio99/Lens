@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import uuid
 
 import httpx
 from langchain_openai import ChatOpenAI
@@ -111,7 +112,8 @@ async def answer_collector(state: ExplorerState) -> dict:
 
     async with httpx.AsyncClient(base_url=settings.API_BASE_URL, timeout=120) as client:
         for hypothesis in state.selected:
-            narrative, confidence = await _query_analyst(client, hypothesis)
+            session_id = f"explorer-{uuid.uuid4()}"
+            narrative, confidence = await _query_analyst(client, hypothesis, session_id)
             answers.append({
                 "hypothesis": hypothesis,
                 "narrative": narrative,
@@ -122,7 +124,7 @@ async def answer_collector(state: ExplorerState) -> dict:
     return {"answers": answers}
 
 
-async def _query_analyst(client: httpx.AsyncClient, question: str) -> tuple[str, float]:
+async def _query_analyst(client: httpx.AsyncClient, question: str, session_id: str) -> tuple[str, float]:
     """Consume the SSE stream from POST /query and return (narrative, confidence)."""
     narrative_tokens: list[str] = []
     confidence = 0.0
@@ -130,7 +132,7 @@ async def _query_analyst(client: httpx.AsyncClient, question: str) -> tuple[str,
     async with client.stream(
         "POST",
         "/query",
-        json={"question": question, "user_id": "explorer"},
+        json={"question": question, "session_id": session_id, "user_id": "explorer"},
     ) as response:
         async for line in response.aiter_lines():
             if line.startswith("data: "):

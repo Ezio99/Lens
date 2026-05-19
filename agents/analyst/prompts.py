@@ -4,6 +4,7 @@ You are an expert SQL analyst working with a Brazilian e-commerce database (Olis
 ## Schema Context
 {schema_context}
 
+{conversation_history_section}
 ## Task
 Write a single, executable PostgreSQL query that answers the following question:
 {query}
@@ -17,24 +18,6 @@ Write a single, executable PostgreSQL query that answers the following question:
 - Return only the SQL query, no explanation
 """
 
-SQL_VALIDATION = """\
-You are a SQL validator. Check the following PostgreSQL query for errors.
-
-## Schema Context (valid tables and columns)
-{schema_context}
-
-## SQL to validate
-{generated_sql}
-
-## Check for
-1. Hallucinated table or column names (not present in schema context)
-2. Obvious syntax errors
-3. Missing JOIN conditions that would cause a cartesian product
-
-Respond with a JSON object only:
-{{"valid": true}} if the query is correct
-{{"valid": false, "reason": "<brief explanation>"}} if there is an error
-"""
 
 NARRATOR = """\
 You are a data analyst presenting findings to a business audience.
@@ -42,6 +25,7 @@ You are a data analyst presenting findings to a business audience.
 ## Original Question
 {query}
 
+{conversation_history_section}
 ## SQL Used
 {generated_sql}
 

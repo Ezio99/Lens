@@ -2,37 +2,50 @@
   "summary": {
     "sql_execution_rate": 1.0,
     "has_results_rate": 1.0,
-    "mean_confidence": 0.9166666666666666,
-    "faithfulness": 0.2388888888888889,
-    "answer_relevancy": 0.7467047855327298,
-    "correctness": 0.48246930874588556
+    "mean_confidence": 0.9333333333333332,
+    "total_tokens": 27433,
+    "faithfulness": null,
+    "answer_relevancy": null,
+    "correctness": null
   },
   "results": [
     {
       "question": "What are the top 3 product categories by total revenue?",
       "expected_answer": "The top 3 product categories by revenue are health_beauty, watches_gifts, and bed_bath_table.",
-      "narrative": "The top three product categories by total revenue are \"health_beauty\" with R$1,258,681.34, \"watches_gifts\" with R$1,205,005.68, and \"bed_bath_table\" with R$1,036,988.68. These categories outperform others in terms of gross merchandise value (GMV), indicating strong consumer demand and potentially higher margins in these segments. It's important to note that these figures are based on the dataset's coverage from September 2016 to October 2018, and the data may not fully capture seasonal spikes or recent trends beyond this period. Additionally, the repeat purchase rate on the Olist platform is relatively low, which could influence long-term revenue sustainability in these categories.",
+      "generated_sql": "SELECT t.product_category_name_english, SUM(oi.price) as total_revenue\nFROM order_items oi\nJOIN products p ON oi.product_id = p.product_id\nJOIN product_category_name_translation t ON p.product_category_name = t.product_category_name\nGROUP BY t.product_category_name_english\nORDER BY total_revenue DESC\nLIMIT 3;",
+      "narrative": "The top three product categories by total revenue are \"health_beauty\" with R$1,258,681.34, \"watches_gifts\" with R$1,205,005.68, and \"bed_bath_table\" with R$1,036,988.68. These categories have generated the highest gross merchandise value (GMV) on the Olist platform, reflecting consumer preferences and potentially the effectiveness of marketing strategies in these areas. It's important to note that these figures are based on the data available up to October 2018, and seasonal events such as Dia dos Namorados and Christmas may have influenced these results. Additionally, the dataset's coverage is uneven at the edges, which could affect the completeness of the 2018 totals.",
       "confidence": 0.95,
       "sql_executed": true,
       "row_count": 3,
+      "prompt_tokens": 9045,
+      "completion_tokens": 248,
+      "total_tokens": 9293,
       "error": null
     },
     {
       "question": "How many total orders are in the dataset?",
       "expected_answer": "There are approximately 99,000 orders in the dataset.",
-      "narrative": "The dataset contains a total of 99,441 orders. This figure provides a comprehensive view of the order volume processed through the Olist platform during the specified period. Given the business context, this volume aligns with Olist's characteristic of having a large number of one-time buyers, as indicated by the low repeat purchase rate of approximately 3%. It's important to note that this data covers the period from September 2016 to October 2018, and any analysis should consider the partial data coverage at the start and end of this range.",
-      "confidence": 0.9,
+      "generated_sql": "SELECT COUNT(*) AS total_orders\nFROM orders;",
+      "narrative": "The dataset contains a total of 99,441 orders, as indicated by the query results. This figure provides a comprehensive view of the order volume within the dataset's timeframe, which spans from September 2016 to October 2018. It's important to note that the dataset may have partial data at the edges, particularly in the initial months of 2016 and the final months of 2018, which could slightly affect the total count. However, this total aligns with the business context of Olist, where a large volume of orders is expected due to the platform's role in facilitating sales for numerous small and medium sellers.",
+      "confidence": 0.95,
       "sql_executed": true,
       "row_count": 1,
+      "prompt_tokens": 8835,
+      "completion_tokens": 157,
+      "total_tokens": 8992,
       "error": null
     },
     {
       "question": "What is the average order value in BRL?",
       "expected_answer": "The average order value is approximately 137 BRL.",
-      "narrative": "The average order value on the Olist e-commerce platform is approximately R$160.58, as calculated from the dataset. This figure is slightly higher than the baseline average order value of R$154.10, indicating a potential increase in the average revenue per order over time. It is important to note that this calculation includes both the price of items and the freight value, which may influence the average if there are significant variations in shipping costs. The dataset covers orders up to October 2018, and any trends or changes beyond this period are not reflected in the current analysis.",
+      "generated_sql": "SELECT AVG(order_value) AS average_order_value\nFROM (\n    SELECT o.order_id, SUM(oi.price + oi.freight_value) AS order_value\n    FROM orders o\n    JOIN order_items oi ON o.order_id = oi.order_id\n    GROUP BY o.order_id\n) AS order_totals;",
+      "narrative": "The average order value on the Olist e-commerce platform is approximately R$160.58, as calculated from the dataset. This figure slightly exceeds the baseline average order value of R$154.10, indicating a potential increase in the average transaction size over the analyzed period. The calculation includes both the item price and freight value, providing a comprehensive view of customer spending per order. It's important to note that this average is derived from all orders, not just those marked as delivered, which might slightly skew the results if non-delivered orders have different characteristics.",
       "confidence": 0.9,
       "sql_executed": true,
       "row_count": 1,
+      "prompt_tokens": 8952,
+      "completion_tokens": 196,
+      "total_tokens": 9148,
       "error": null
     }
   ]

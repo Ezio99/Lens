@@ -15,7 +15,8 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from agents.explorer.graph import explorer_graph
 from agents.explorer.state import ExplorerState
 from config import settings
-from rag.collections import get_collection
+from rag.collections import get_or_create_collection
+from tracing import get_callback_handler
 
 logger = logging.getLogger(__name__)
 
@@ -25,8 +26,14 @@ async def run_explorer() -> int:
     logger.info("Explorer run started")
     state = ExplorerState()
 
+    handler = get_callback_handler()
+    config = {
+        "callbacks": [handler] if handler else [],
+        "metadata": {"langfuse_tags": ["explorer"]},
+    }
+
     try:
-        result = await explorer_graph.ainvoke(state)
+        result = await explorer_graph.ainvoke(state, config=config)
     except Exception as exc:
         logger.error("Explorer graph failed: %s", exc, exc_info=True)
         return 0
@@ -69,7 +76,7 @@ async def _persist_insights(insights: list[dict]) -> None:
 def _index_insight_history(insights: list[dict]) -> None:
     """Add accepted insight titles to the insight_history ChromaDB collection."""
     try:
-        collection = get_collection("insight_history")
+        collection = get_or_create_collection("insight_history")
         existing = collection.get(include=["ids"])
         next_id = len(existing["ids"])
 

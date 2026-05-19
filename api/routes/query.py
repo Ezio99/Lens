@@ -15,7 +15,6 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 from agents.analyst.graph import analyst_graph
-from agents.analyst.state import AnalystState
 from api.schemas import QueryRequest
 from tracing import get_callback_handler
 
@@ -26,10 +25,24 @@ router = APIRouter()
 @router.post("/query")
 async def query(request: QueryRequest) -> StreamingResponse:
     async def generate():
-        state = AnalystState(query=request.question)
+        # Pass only ephemeral fields — conversation_history comes from checkpoint
+        input_state = {
+            "query": request.question,
+            "is_data_question": True,
+            "schema_context": "",
+            "generated_sql": "",
+            "sql_valid": False,
+            "sql_retries": 0,
+            "query_result": [],
+            "rag_context": "",
+            "narrative": "",
+            "confidence": 0.0,
+            "error": None,
+        }
         handler = get_callback_handler()
 
         config = {
+            "configurable": {"thread_id": request.session_id or "anonymous"},
             "callbacks": [handler] if handler else [],
             "metadata": {
                 "langfuse_session_id": request.session_id,
@@ -40,10 +53,12 @@ async def query(request: QueryRequest) -> StreamingResponse:
 
         sql_event_sent = False
         narrator_buffer = ""
+        narrator_sent = 0  # chars of narrator_buffer already yielded
         confidence_reached = False
+        _STOP_MARKER = "\nCONFIDENCE:"
 
         try:
-            async for event in analyst_graph.astream_events(state, config=config, version="v2"):
+            async for event in analyst_graph.astream_events(input_state, config=config, version="v2"):
                 kind = event["event"]
                 name = event.get("name", "")
 
@@ -51,27 +66,51 @@ async def query(request: QueryRequest) -> StreamingResponse:
                 if kind == "on_chain_end" and name == "sql_executor" and not sql_event_sent:
                     sql_event_sent = True
 
-                # Stream narrator tokens — stop before the CONFIDENCE line
-                if (
-                    kind == "on_chat_model_stream"
-                    and event.get("metadata", {}).get("langgraph_node") == "narrator"
-                    and not confidence_reached
-                ):
+                node = event.get("metadata", {}).get("langgraph_node")
+
+                # Stream narrator tokens — stop before the CONFIDENCE line.
+                # Uses a look-ahead buffer so partial markers (e.g. "CONFIDENCE"
+                # without the colon) are held back and never sent to the client.
+                if kind == "on_chat_model_stream" and node == "narrator" and not confidence_reached:
                     chunk = event["data"]["chunk"]
                     token = chunk.content if isinstance(chunk.content, str) else ""
                     if not token:
                         continue
                     narrator_buffer += token
-                    if "CONFIDENCE:" in narrator_buffer:
+
+                    if _STOP_MARKER in narrator_buffer:
                         confidence_reached = True
+                        stop_idx = narrator_buffer.index(_STOP_MARKER)
+                        unsent = narrator_buffer[narrator_sent:stop_idx]
+                        if unsent:
+                            yield f"event: token\ndata: {json.dumps({'token': unsent})}\n\n"
+                        narrator_sent = stop_idx
                         continue
-                    yield f"event: token\ndata: {json.dumps({'token': token})}\n\n"
+
+                    # Hold back any suffix that could be a partial match of _STOP_MARKER
+                    safe_end = len(narrator_buffer)
+                    for i in range(1, len(_STOP_MARKER)):
+                        if narrator_buffer.endswith(_STOP_MARKER[:i]):
+                            safe_end = len(narrator_buffer) - i
+                            break
+
+                    to_send = narrator_buffer[narrator_sent:safe_end]
+                    if to_send:
+                        yield f"event: token\ndata: {json.dumps({'token': to_send})}\n\n"
+                        narrator_sent = safe_end
+
+                # Stream direct_answer tokens (no CONFIDENCE line to filter)
+                if kind == "on_chat_model_stream" and node == "direct_answer":
+                    chunk = event["data"]["chunk"]
+                    token = chunk.content if isinstance(chunk.content, str) else ""
+                    if token:
+                        yield f"event: token\ndata: {json.dumps({'token': token})}\n\n"
 
                 # Final event — confidence + error from completed state
                 if kind == "on_chain_end" and name == "LangGraph":
                     output = event["data"].get("output", {})
                     payload = json.dumps({
-                        "confidence": output.get("confidence", 0.0),
+                        "confidence": output.get("confidence"),
                         "error": output.get("error"),
                     })
                     yield f"event: done\ndata: {payload}\n\n"

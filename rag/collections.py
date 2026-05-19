@@ -18,3 +18,7 @@ def _get_client() -> ClientAPI:
 
 def get_collection(name: str) -> Collection:
     return _get_client().get_collection(name)
+
+
+def get_or_create_collection(name: str) -> Collection:
+    return _get_client().get_or_create_collection(name)

@@ -57,9 +57,10 @@ def retrieve_context(query: str, top_k_per_collection: int = 3) -> str:
     return "\n\n---\n\n".join(sections)
 
 
-def retrieve_insight_history() -> list[str]:
+def retrieve_insight_history(top_k: int = 20) -> list[str]:
     """
-    Return all insight titles stored by the Explorer.
+    Return the top-k most relevant past insight titles for dedup.
+    Uses similarity search so prompt size stays bounded regardless of collection size.
     Returns an empty list if the collection doesn't exist yet.
     """
     try:
@@ -68,5 +69,8 @@ def retrieve_insight_history() -> list[str]:
         logger.debug("insight_history collection not yet created")
         return []
 
-    results = collection.get(include=["documents"])
-    return results["documents"] or []
+    if collection.count() == 0:
+        return []
+
+    results = _query_collection("insight_history", "e-commerce analytics business insights", top_k)
+    return [line for line in results.split("\n\n") if line.strip()]

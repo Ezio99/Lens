@@ -9,7 +9,7 @@ from langchain_openai import ChatOpenAI
 from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from agents.analyst.prompts import NARRATOR, SQL_GENERATION, SQL_VALIDATION
+from agents.analyst.prompts import NARRATOR, SQL_GENERATION
 from agents.analyst.state import AnalystState
 from config import settings
 from rag.retriever import retrieve_context, retrieve_schema
@@ -29,6 +29,61 @@ _narrator_llm = ChatOpenAI(
 )
 
 MAX_RESULT_ROWS = 20
+_HISTORY_TURNS = 3  # number of past exchanges to include in prompts
+
+
+def _history_section(history: list[dict]) -> str:
+    if not history:
+        return ""
+    recent = history[-_HISTORY_TURNS:]
+    lines = ["## Conversation History (most recent first)"]
+    for turn in reversed(recent):
+        lines.append(f"Q: {turn['query']}\nA: {turn['answer']}")
+    return "\n".join(lines) + "\n"
+
+
+_ROUTER_PROMPT = """\
+You are a routing assistant for an e-commerce analytics tool built on the Brazilian Olist dataset.
+Decide whether the following input requires querying the database.
+Answer "yes" if the input asks about orders, revenue, products, customers, sellers, delivery, reviews, payments, geography, or is a follow-up to a previous data question (e.g. "tell me more", "what about sellers?", "break it down by region").
+Answer "no" if it's a greeting, small talk, general knowledge, or question about the tool itself.
+{history_section}Reply with a single word: yes or no.
+Input: {query}
+"""
+
+_DIRECT_ANSWER_PROMPT = """\
+You are a helpful assistant for Lens, an analytics tool built on the Brazilian Olist e-commerce dataset.
+{history_section}The user says: "{query}"
+Respond naturally and briefly, using the conversation history above if relevant (e.g. the user's name, prior context).
+If it's a greeting with no history, explain what you can help with (analytics questions about orders, products, customers, revenue, etc.).
+Keep your response to 2-3 sentences.
+"""
+
+
+async def question_router(state: AnalystState) -> dict:
+    prompt = _ROUTER_PROMPT.format(
+        query=state.query,
+        history_section=_history_section(state.conversation_history),
+    )
+    response = await _sql_llm.ainvoke(prompt)
+    answer = str(response.content).strip().lower()
+    is_data = answer.startswith("yes")
+    logger.info("question_router: '%s' → is_data_question=%s", state.query[:60], is_data)
+    return {"is_data_question": is_data}
+
+
+async def direct_answer(state: AnalystState) -> dict:
+    prompt = _DIRECT_ANSWER_PROMPT.format(
+        query=state.query,
+        history_section=_history_section(state.conversation_history),
+    )
+    response = await _narrator_llm.ainvoke(prompt)
+    narrative = str(response.content).strip()
+    return {
+        "narrative": narrative,
+        "confidence": None,
+        "conversation_history": [{"query": state.query, "answer": narrative}],
+    }
 
 
 async def schema_rag_lookup(state: AnalystState) -> dict:
@@ -41,6 +96,7 @@ async def sql_generator(state: AnalystState) -> dict:
     prompt = SQL_GENERATION.format(
         schema_context=state.schema_context,
         query=state.query,
+        conversation_history_section=_history_section(state.conversation_history),
     )
     response = await _sql_llm.ainvoke(prompt)
     sql = str(response.content).strip().removeprefix("```sql").removesuffix("```").strip()
@@ -49,23 +105,19 @@ async def sql_generator(state: AnalystState) -> dict:
 
 
 async def sql_validator(state: AnalystState) -> dict:
-    prompt = SQL_VALIDATION.format(
-        schema_context=state.schema_context,
-        generated_sql=state.generated_sql,
-    )
-    response = await _sql_llm.ainvoke(prompt)
-
+    """Validate SQL using PostgreSQL EXPLAIN — no LLM, no hallucinations."""
+    engine = create_async_engine(settings.DATABASE_URL)
     try:
-        raw = str(response.content).strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
-        result = json.loads(raw)
-        valid = result.get("valid", False)
-        if not valid:
-            logger.warning("sql_validator: invalid — %s", result.get("reason"))
-    except json.JSONDecodeError:
-        valid = False
-        logger.warning("sql_validator: could not parse response as JSON")
-
-    return {"sql_valid": valid, "sql_retries": state.sql_retries + 1}
+        async with engine.connect() as conn:
+            from sqlalchemy import text
+            await conn.execute(text(f"EXPLAIN {state.generated_sql}"))
+        logger.info("sql_validator: valid (attempt %d)", state.sql_retries + 1)
+        return {"sql_valid": True, "sql_retries": state.sql_retries + 1}
+    except Exception as exc:
+        logger.warning("sql_validator: invalid — %s", exc)
+        return {"sql_valid": False, "sql_retries": state.sql_retries + 1}
+    finally:
+        await engine.dispose()
 
 
 async def sql_executor(state: AnalystState) -> dict:
@@ -108,6 +160,7 @@ async def narrator(state: AnalystState) -> dict:
         generated_sql=state.generated_sql,
         query_result=json.dumps(state.query_result, indent=2, default=str),
         rag_context=state.rag_context,
+        conversation_history_section=_history_section(state.conversation_history),
     )
     response = await _narrator_llm.ainvoke(prompt)
     raw = str(response.content).strip()
@@ -123,4 +176,8 @@ async def narrator(state: AnalystState) -> dict:
     else:
         narrative = raw
 
-    return {"narrative": narrative, "confidence": confidence}
+    return {
+        "narrative": narrative,
+        "confidence": confidence,
+        "conversation_history": [{"query": state.query, "answer": narrative}],
+    }
