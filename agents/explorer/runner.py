@@ -56,14 +56,15 @@ async def _persist_insights(insights: list[dict]) -> None:
             for insight in insights:
                 await conn.execute(
                     text(
-                        "INSERT INTO insight_feed (title, narrative, sql, confidence, created_at) "
-                        "VALUES (:title, :narrative, :sql, :confidence, :created_at)"
+                        "INSERT INTO insight_feed (title, narrative, sql, confidence, verdict, created_at) "
+                        "VALUES (:title, :narrative, :sql, :confidence, :verdict, :created_at)"
                     ),
                     {
                         "title": insight["hypothesis"][:200],
                         "narrative": insight["narrative"],
                         "sql": "",
                         "confidence": insight["confidence"],
+                        "verdict": insight.get("verdict", "confirmed"),
                         "created_at": datetime.now(timezone.utc),
                     },
                 )

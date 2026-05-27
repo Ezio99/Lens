@@ -166,12 +166,16 @@ async def insight_evaluator(state: ExplorerState) -> dict:
         response = await _eval_llm.ainvoke(prompt)
         try:
             scores = json.loads(_strip_fences(str(response.content)))
-            mean_score = sum(scores.values()) / len(scores)
+            verdict = scores.pop("verdict", "mixed")
+            if verdict not in ("confirmed", "refuted", "mixed"):
+                verdict = "mixed"
+            mean_score = sum(scores.values()) / len(scores) if scores else 0.0
         except (json.JSONDecodeError, ZeroDivisionError):
             scores = {}
+            verdict = "mixed"
             mean_score = 0.0
 
-        entry = {**answer, "scores": scores, "mean_score": mean_score, "accepted": mean_score >= threshold}
+        entry = {**answer, "scores": scores, "verdict": verdict, "mean_score": mean_score, "accepted": mean_score >= threshold}
         evaluated.append(entry)
 
         if entry["accepted"]:

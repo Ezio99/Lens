@@ -43,7 +43,7 @@ Return a JSON object only:
 INSIGHT_EVALUATION = """\
 You are evaluating the quality of a data insight for a business intelligence feed.
 
-## Original Question
+## Original Hypothesis
 {hypothesis}
 
 ## Narrative Answer
@@ -58,6 +58,11 @@ Score this insight from 0 to 10 on each dimension:
 - non_obviousness: is this surprising or non-trivial?
 - data_sufficiency: does the narrative cite specific numbers (not vague generalisations)?
 
+Also determine the verdict — how the data responds to the hypothesis:
+- "confirmed": the data clearly supports the hypothesis (the pattern or claim holds)
+- "refuted": the data clearly contradicts the hypothesis (the pattern or claim does not hold)
+- "mixed": the evidence is partial, nuanced, or the answer is more complex than a yes/no
+
 Return a JSON object only:
-{{"statistical_significance": <0-10>, "actionability": <0-10>, "non_obviousness": <0-10>, "data_sufficiency": <0-10>}}
+{{"statistical_significance": <0-10>, "actionability": <0-10>, "non_obviousness": <0-10>, "data_sufficiency": <0-10>, "verdict": "confirmed" | "refuted" | "mixed"}}
 """
