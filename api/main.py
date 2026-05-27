@@ -4,9 +4,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from api.limiter import limiter
 from api.routes import explore, insights, query
 from config import settings
 from tracing import setup_tracing
@@ -42,11 +45,17 @@ CREATE TABLE IF NOT EXISTS insight_feed (
 """
 
 
+_ADD_VERDICT_COLUMN = """
+ALTER TABLE insight_feed ADD COLUMN IF NOT EXISTS verdict TEXT NOT NULL DEFAULT 'confirmed'
+"""
+
+
 async def _ensure_insight_feed_table() -> None:
     engine = create_async_engine(settings.DATABASE_URL)
     try:
         async with engine.begin() as conn:
             await conn.execute(text(_CREATE_INSIGHT_FEED))
+            await conn.execute(text(_ADD_VERDICT_COLUMN))
     except Exception as exc:
         logger.error("Failed to create insight_feed table: %s", exc)
     finally:
@@ -65,6 +74,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Lens", version="0.1.0", lifespan=lifespan)
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.add_middleware(
     CORSMiddleware,

@@ -18,6 +18,14 @@ class Settings(BaseSettings):
     LANGFUSE_SECRET_KEY: str = ""
     LANGFUSE_HOST: str = ""
 
+    # Security
+    # If set, POST /explore requires this value in the X-Explore-Secret header
+    EXPLORE_SECRET: str = ""
+    # Optional restricted DB user for the API (read-only on Olist tables).
+    # Falls back to POSTGRES_USERNAME/PASSWORD if not set.
+    API_DB_USERNAME: str = ""
+    API_DB_PASSWORD: str = ""
+
     # Explorer
     API_BASE_URL: str = "http://localhost:8000"
     EXPLORER_CRON: str = "0 8 * * *"
@@ -32,8 +40,10 @@ class Settings(BaseSettings):
     @computed_field
     @property
     def DATABASE_URL(self) -> str:
+        user = self.API_DB_USERNAME or self.POSTGRES_USERNAME
+        password = self.API_DB_PASSWORD or self.POSTGRES_PASSWORD
         return (
-            f"postgresql+asyncpg://{self.POSTGRES_USERNAME}:{self.POSTGRES_PASSWORD}"
+            f"postgresql+asyncpg://{user}:{password}"
             f"@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
         )
 

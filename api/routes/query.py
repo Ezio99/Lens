@@ -11,10 +11,11 @@ It is available in Langfuse traces for debugging.
 import json
 import logging
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 
 from agents.analyst.graph import analyst_graph
+from api.limiter import limiter
 from api.schemas import QueryRequest
 from tracing import get_callback_handler
 
@@ -23,11 +24,12 @@ router = APIRouter()
 
 
 @router.post("/query")
-async def query(request: QueryRequest) -> StreamingResponse:
+@limiter.limit("10/minute")
+async def query(request: Request, body: QueryRequest) -> StreamingResponse:
     async def generate():
         # Pass only ephemeral fields — conversation_history comes from checkpoint
         input_state = {
-            "query": request.question,
+            "query": body.question,
             "is_data_question": True,
             "schema_context": "",
             "generated_sql": "",
@@ -38,15 +40,16 @@ async def query(request: QueryRequest) -> StreamingResponse:
             "narrative": "",
             "confidence": 0.0,
             "error": None,
+            "last_sql_error": None,
         }
         handler = get_callback_handler()
 
         config = {
-            "configurable": {"thread_id": request.session_id or "anonymous"},
+            "configurable": {"thread_id": body.session_id or "anonymous"},
             "callbacks": [handler] if handler else [],
             "metadata": {
-                "langfuse_session_id": request.session_id,
-                "langfuse_user_id": request.user_id,
+                "langfuse_session_id": body.session_id,
+                "langfuse_user_id": body.user_id,
                 "langfuse_tags": ["analyst"],
             },
         }

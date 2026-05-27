@@ -20,7 +20,7 @@ async def get_insights(limit: int = 20) -> list[InsightResponse]:
         async with engine.connect() as conn:
             rows = await conn.execute(
                 text(
-                    "SELECT id, title, narrative, confidence, created_at "
+                    "SELECT id, title, narrative, confidence, verdict, created_at "
                     "FROM insight_feed ORDER BY created_at DESC LIMIT :limit"
                 ),
                 {"limit": limit},

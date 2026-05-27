@@ -14,4 +14,5 @@ class InsightResponse(BaseModel):
     title: str
     narrative: str
     confidence: float
+    verdict: str = "confirmed"
     created_at: datetime
