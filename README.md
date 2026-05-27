@@ -190,6 +190,40 @@ Results written to `eval/eval_results.json`. Metrics: SQL execution rate, answer
 
 ---
 
+## Deployment
+
+### VPS (Docker Compose + Caddy)
+
+**Requirements:** any Linux VPS with Docker installed, and a domain pointing at it.
+
+```bash
+# 1. Clone the repo and create your .env from the example
+cp .env.example .env
+# Edit .env — set POSTGRES_*, OPENAI_API_KEY, DOMAIN
+
+# 2. Place Olist CSVs in data/ then build and start everything
+docker compose up -d --build
+
+# 3. One-time data ingestion (after containers are running)
+docker compose exec api python -m ingestion.load_olist
+docker compose exec api python -m ingestion.index_rag
+```
+
+Caddy automatically provisions a TLS certificate via Let's Encrypt once DNS is pointed at your server. The app will be live at `https://yourdomain.com`.
+
+**Services:**
+
+| Service | Role | Exposed |
+|---|---|---|
+| `api` | FastAPI + ChromaDB | internal only |
+| `ui` | Streamlit | via Caddy (443) |
+| `postgres` | PostgreSQL 16 | internal only |
+| `caddy` | Reverse proxy + HTTPS | 80, 443 |
+
+Data is persisted in named Docker volumes (`postgres_data`, `chroma_data`) and survives container restarts.
+
+---
+
 ## Development
 
 ```bash

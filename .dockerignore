@@ -1,0 +1,10 @@
+.git
+.env
+data/
+chroma_db/
+.deepeval/
+.venv/
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.png
