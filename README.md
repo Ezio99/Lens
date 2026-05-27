@@ -19,7 +19,7 @@ Two products in one system:
                            │ HTTP
 ┌──────────────────────────▼──────────────────────────────┐
 │                     FastAPI                             │
-│   POST /query   GET /insights   POST /explore           │
+│  POST /query  GET /insights  POST /explore  GET /explore/status  │
 └──────┬──────────────────────────────────┬───────────────┘
        │                                  │
 ┌──────▼──────────┐              ┌────────▼────────────┐
@@ -81,7 +81,7 @@ The Explorer calls `POST /query` for each hypothesis — it is a client of the p
 | LLM (SQL + narration) | GPT-4o |
 | LLM (ranking + scoring) | GPT-4o-mini |
 | SQL validation | PostgreSQL `EXPLAIN` |
-| API | FastAPI (async, SSE streaming) |
+| API | FastAPI (async, SSE streaming) + slowapi rate limiting |
 | Database | PostgreSQL + asyncpg |
 | Observability | Langfuse v4 |
 | Evaluation | RAGAS 0.4 + DeepEval |
@@ -132,6 +132,17 @@ LANGFUSE_HOST=https://us.cloud.langfuse.com
 EXPLORER_HYPOTHESIS_COUNT=20
 EXPLORER_SELECT_TOP_K=5
 EXPLORER_INSIGHT_THRESHOLD=6.5
+
+# Security (optional)
+# POST /explore requires this value in X-Explore-Secret header when set
+EXPLORE_SECRET=
+# Read-only Postgres role for the API — run infra/setup_readonly_user.sql first
+API_DB_USERNAME=
+API_DB_PASSWORD=
+
+# Deployment (Docker Compose + Caddy)
+DOMAIN=yourdomain.com
+DOCKER_USERNAME=
 ```
 
 ### Ingest data
@@ -173,6 +184,8 @@ The agent remembers conversation context within a session — follow-up question
 ### Discover tab
 
 Click **Run Explorer** to trigger an autonomous analysis run. The Explorer generates 20 hypotheses, ranks them, queries the top 5, evaluates the results, and surfaces accepted insights (score ≥ 6.5/10) to the feed.
+
+Each insight card shows a **verdict badge** — *Confirmed*, *Not supported*, or *Mixed* — indicating how the data responds to the hypothesis, along with a confidence score.
 
 ---
 
