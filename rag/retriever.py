@@ -1,6 +1,7 @@
 """RAG retrieval interface for agents."""
 
 import logging
+from pathlib import Path
 
 from llama_index.core import VectorStoreIndex
 from llama_index.embeddings.openai import OpenAIEmbedding
@@ -11,6 +12,8 @@ from config import settings
 from rag.collections import get_collection
 
 logger = logging.getLogger(__name__)
+
+_SCHEMA_PATH = Path(__file__).parent.parent / "rag_docs" / "schema_metadata.md"
 
 EMBEDDING_MODEL = "text-embedding-3-small"
 
@@ -35,9 +38,19 @@ def _query_collection(collection_name: str, query: str, top_k: int) -> str:
 
 
 def retrieve_schema(query: str, top_k: int = 10) -> str:
-    """Fetch schema metadata chunks relevant to the query. Used before SQL generation."""
-    logger.debug("retrieve_schema: query='%s'", query)
-    return _query_collection("schema_metadata", query, top_k)
+    """Return the full schema metadata file.
+
+    The Olist schema (~1.3k tokens) is small enough to always include in full,
+    eliminating the RAG-miss problem where relevant table chunks aren't retrieved.
+    Falls back to vector search only if the file is unavailable.
+    """
+    try:
+        content = _SCHEMA_PATH.read_text(encoding="utf-8")
+        logger.debug("retrieve_schema: read %d chars from file", len(content))
+        return content
+    except Exception as exc:
+        logger.warning("Schema file read failed, falling back to RAG: %s", exc)
+        return _query_collection("schema_metadata", query, top_k)
 
 
 def retrieve_context(query: str, top_k_per_collection: int = 3) -> str:

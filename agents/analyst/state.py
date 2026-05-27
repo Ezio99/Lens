@@ -16,6 +16,7 @@ class AnalystState(BaseModel):
     generated_sql: str = ""
     sql_valid: bool = False
     sql_retries: int = 0
+    last_sql_error: str | None = None
     query_result: list[dict] = []
     rag_context: str = ""
     narrative: str = ""

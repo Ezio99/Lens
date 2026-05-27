@@ -93,15 +93,25 @@ async def schema_rag_lookup(state: AnalystState) -> dict:
 
 
 async def sql_generator(state: AnalystState) -> dict:
+    if state.last_sql_error:
+        error_section = (
+            "## Previous Attempt Failed\n"
+            f"Your last SQL was rejected by PostgreSQL with this error:\n{state.last_sql_error}\n\n"
+            "Fix the query to address this specific error.\n\n"
+        )
+    else:
+        error_section = ""
+
     prompt = SQL_GENERATION.format(
         schema_context=state.schema_context,
         query=state.query,
         conversation_history_section=_history_section(state.conversation_history),
+        error_section=error_section,
     )
     response = await _sql_llm.ainvoke(prompt)
     sql = str(response.content).strip().removeprefix("```sql").removesuffix("```").strip()
     logger.info("sql_generator: generated SQL (attempt %d)", state.sql_retries + 1)
-    return {"generated_sql": sql, "sql_valid": False}
+    return {"generated_sql": sql, "sql_valid": False, "last_sql_error": None}
 
 
 async def sql_validator(state: AnalystState) -> dict:
@@ -112,10 +122,11 @@ async def sql_validator(state: AnalystState) -> dict:
             from sqlalchemy import text
             await conn.execute(text(f"EXPLAIN {state.generated_sql}"))
         logger.info("sql_validator: valid (attempt %d)", state.sql_retries + 1)
-        return {"sql_valid": True, "sql_retries": state.sql_retries + 1}
+        return {"sql_valid": True, "sql_retries": state.sql_retries + 1, "last_sql_error": None}
     except Exception as exc:
-        logger.warning("sql_validator: invalid — %s", exc)
-        return {"sql_valid": False, "sql_retries": state.sql_retries + 1}
+        error_msg = str(exc)
+        logger.warning("sql_validator: invalid (attempt %d) — %s", state.sql_retries + 1, error_msg)
+        return {"sql_valid": False, "sql_retries": state.sql_retries + 1, "last_sql_error": error_msg}
     finally:
         await engine.dispose()
 
@@ -150,14 +161,18 @@ async def narrator(state: AnalystState) -> dict:
         }
 
     if not state.query_result and state.sql_retries >= 3:
+        detail = f" Last error: {state.last_sql_error}" if state.last_sql_error else ""
         return {
-            "narrative": "Could not generate a valid SQL query after 3 attempts. Please rephrase your question.",
+            "narrative": (
+                "I wasn't able to build a working SQL query for this question after 3 attempts."
+                f"{detail}\n\nTry rephrasing — for example, be explicit about which metric "
+                "(revenue, order count, review score) and which dimension (category, state, seller) you want."
+            ),
             "confidence": 0.0,
         }
 
     prompt = NARRATOR.format(
         query=state.query,
-        generated_sql=state.generated_sql,
         query_result=json.dumps(state.query_result, indent=2, default=str),
         rag_context=state.rag_context,
         conversation_history_section=_history_section(state.conversation_history),
